@@ -1,5 +1,5 @@
 /*
- * sweph.js – Swiss Ephemeris (2.10.03) WebAssembly betöltő a Regiomontanus webes változatához.
+ * sweph.js – Swiss Ephemeris (2.10.04) WebAssembly betöltő a Regiomontanus webes változatához.
  * Függőség nélküli: saját, csak olvasható WASI-réteggel adja át a .se1 fájlokat a C kódnak.
  * Licenc: AGPL-3.0 (Swiss Ephemeris © Astrodienst AG).
  */
@@ -7,6 +7,9 @@
   'use strict';
 
   var EPHE_DIR = '/ephe';
+  // A swe.wasm és az adatfájlok együtt cserélendők: régi és új generációs sepl/seas fájl egymás mellett (pl. a böngésző
+  // gyorsítótárából) a fájlhatárnál fokos hibát adhat. Új fordításnál / adatfájlcserénél ezt kell átírni.
+  var ADAT_VER = '2.10.04-20261122';
   var ERRNO = { SUCCESS: 0, BADF: 8, INVAL: 28, NOENT: 44, NOSYS: 52 };
 
   // Swiss Ephemeris konstansok (swephexp.h)
@@ -131,7 +134,7 @@
     var memRef = { mem: null };
 
     function getBin(url) {
-      return fetch(url).then(function (r) {
+      return fetch(url + '?v=' + ADAT_VER).then(function (r) {
         if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
         return r.arrayBuffer();
       });

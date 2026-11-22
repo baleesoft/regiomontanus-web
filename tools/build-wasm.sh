@@ -4,7 +4,7 @@
 # Használat: tools/build-wasm.sh [swisseph-commit]
 set -euo pipefail
 
-COMMIT="${1:-c69c14adb7a0f94829586ffd92cd422aacb21e86}"   # aloistr/swisseph, 2026-10-20 (v2.10.03)
+COMMIT="${1:-a7a49ba}"   # aloistr/swisseph, 2026-11-22 (v2.10.04: új Delta T, fájlhatár-javítás, 2026. novemberi sepl/seas)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -26,9 +26,11 @@ python3 -m ziglang cc -target wasm32-wasi -O2 -DNO_SWE_GLP -mexec-model=reactor 
   "$SRC"/{swecl,swedate,swehel,swehouse,swejpl,swemmoon,swemplan,sweph,swephlib}.c \
   "${LDFLAGS[@]}" -lm
 
-# Adatfájlok: 600 éves blokkok 600–2999 között (a böngésző évszám szerint, igény szerint tölti be)
-for b in 06 12 18 24; do
-  for p in sepl semo seas; do cp "$SRC/ephe/${p}_${b}.se1" "$ROOT/public/swe/ephe/"; done
+# Adatfájlok: 600 éves blokkok i. e. 3000 – i. sz. 2999 (a böngésző évszám szerint, igény szerint tölti be).
+# MINDIG az összeset egyszerre és ugyanabból a commitból: régi és új generációs sepl/seas fájl egymás mellett
+# a fájlhatár közelében fokos hibát adhat a Jupiterre és a Szaturnuszra (Swiss Ephemeris, 2026.11.21-i levél).
+for b in m30 m24 m18 m12 m06 _00 _06 _12 _18 _24; do
+  for p in sepl semo seas; do cp "$SRC/ephe/${p}${b}.se1" "$ROOT/public/swe/ephe/"; done
 done
 # A sefstars.txt NEM innen jön: a Windows-os Regiomontanus 2018-as katalógusa van a repóban (ugyanazok a pozíciók,
 # és benne van mind a 737 csillag – az újabbal a ,32Dra nem található).

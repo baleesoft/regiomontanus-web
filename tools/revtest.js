@@ -2,7 +2,7 @@
 // megvan-e minden átmenet? Referencia: 5 perces lépésekkel végigpásztázott előjelváltások.
 // Használat: node tools/revtest.js   (a public/js/idotech.js-t teszteli, 1 perces újrakezdéssel, mint a Revolúciók ablak)
 const fs = require('fs'), path = require('path'); const pub = path.resolve(__dirname, '..', 'public');
-globalThis.fetch = async u => { const p = path.join(pub, u); return { ok: fs.existsSync(p), status: 404,
+globalThis.fetch = async u => { const p = path.join(pub, u.split('?')[0]); return { ok: fs.existsSync(p), status: 404,
   arrayBuffer: async () => { const b = fs.readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }; };
 globalThis.window = globalThis;
 const idoFajl = process.argv[2] ? path.resolve(process.argv[2]) : path.join(pub, 'js/idotech.js'), ujraKezd = process.argv[3] ? +process.argv[3] : 1 / 1440;

@@ -5,7 +5,7 @@ A [Regiomontanus](https://regiomontanus.hu) asztrológiai program böngészős v
 
 ## Felépítés
 
-A bolygók, házak és állócsillagok számítása a böngészőben fut: a Swiss Ephemeris 2.10.03 hivatalos
+A bolygók, házak és állócsillagok számítása a böngészőben fut: a Swiss Ephemeris 2.10.04 hivatalos
 C-forrásából WebAssemblyre fordított modul olvassa a `.se1` adatfájlokat. A szervernek így nem kell
 natív kódot futtatnia. A képlet-elemzést (fényszögek, házurak, énállapotok, életstratégia) egy
 szerveroldali végpont (`api/szamol.php`), két képlet összevetését (keresztkapcsolati fényszögek) az
@@ -19,7 +19,7 @@ pedig egy rövid beépített listából keres.
 public/                ← ez a tartalom kerül fel FTP-vel a tárhelyre
   swe/
     sweph.js           betöltő + csak olvasható WASI-réteg (függőség nélkül)
-    swe.wasm           Swiss Ephemeris 2.10.03 (WebAssembly)
+    swe.wasm           Swiss Ephemeris 2.10.04 (WebAssembly)
     ephe/              .se1 adatfájlok i. e. 3000 – i. sz. 2999 (600 éves blokkok, igény szerint töltődnek) + sefstars.txt
                        (a csillagkatalógus a Windows-os programéval azonos, 2018-as változat: ugyanazok a pozíciók)
   index.html           átirányítás az app/-ra
@@ -100,8 +100,14 @@ Esc (vissza a mozaikhoz).
 
 ```bash
 pip install ziglang
-tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph c69c14a (2.10.03)
+tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph a7a49ba (2.10.04)
 ```
+
+A `public/swe/ephe/` .se1 fájljait mindig együtt, ugyanabból a commitból kell cserélni (a szkript ezt teszi), és
+feltöltéskor is mind egyszerre: régi és új generációs `sepl*/seas*` fájl egymás mellett a 600 éves fájlhatár közelében
+fokos hibát adhat a Jupiter és a Szaturnusz helyében. Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
+(és a `sweph.js?v=` hivatkozást az `app/` és a `proba/` `index.html`-jében), hogy a böngésző ne keverje a régi
+gyorsítótárazott fájlokat az újakkal.
 
 ## Licenc
 
