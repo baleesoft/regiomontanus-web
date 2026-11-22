@@ -26,10 +26,11 @@ python3 -m ziglang cc -target wasm32-wasi -O2 -DNO_SWE_GLP -mexec-model=reactor 
   "$SRC"/{swecl,swedate,swehel,swehouse,swejpl,swemmoon,swemplan,sweph,swephlib}.c \
   "${LDFLAGS[@]}" -lm
 
-# Adatfájlok: 600 éves blokkok i. e. 3000 – i. sz. 2999 (a böngésző évszám szerint, igény szerint tölti be).
+# Adatfájlok: 600 éves blokkok i. sz. 600 – 2999 (a böngésző évszám szerint, igény szerint tölti be). Korábbra a
+# tárhely mérete miatt nincs fájl: Moshier-efemerisz (sweph.js EPHE_BLOKKOK – a kettőnek egyeznie kell).
 # MINDIG az összeset egyszerre és ugyanabból a commitból: régi és új generációs sepl/seas fájl egymás mellett
 # a fájlhatár közelében fokos hibát adhat a Jupiterre és a Szaturnuszra (Swiss Ephemeris, 2026.11.21-i levél).
-for b in m30 m24 m18 m12 m06 _00 _06 _12 _18 _24; do
+for b in _06 _12 _18 _24; do
   for p in sepl semo seas; do cp "$SRC/ephe/${p}${b}.se1" "$ROOT/public/swe/ephe/"; done
 done
 # A sefstars.txt NEM innen jön: a Windows-os Regiomontanus 2018-as katalógusa van a repóban (ugyanazok a pozíciók,

@@ -10,6 +10,9 @@
   // A swe.wasm és az adatfájlok együtt cserélendők: régi és új generációs sepl/seas fájl egymás mellett (pl. a böngésző
   // gyorsítótárából) a fájlhatárnál fokos hibát adhat. Új fordításnál / adatfájlcserénél ezt kell átírni.
   var ADAT_VER = '2.10.04-20261122';
+  // A szerveren lévő 600 éves blokkok (i. sz. 600–2999). A többi évre a fájlt nem is kérjük: a bolygók és a Hold a
+  // beépített Moshier-efemerisszel számolódnak (a tárhely mérete miatt, 2026-11-22), kisbolygó ott nem számolható.
+  var EPHE_BLOKKOK = ['_06', '_12', '_18', '_24'];
   var ERRNO = { SUCCESS: 0, BADF: 8, INVAL: 28, NOENT: 44, NOSYS: 52 };
 
   // Swiss Ephemeris konstansok (swephexp.h)
@@ -137,6 +140,11 @@
       return fetch(url + '?v=' + ADAT_VER).then(function (r) {
         if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
         return r.arrayBuffer();
+      }).then(function (b) {
+        // a tárhely hiányzó fájlnál 200-as kóddal a 404-es HTML-oldalt adja – azt nem szabad adatfájlként betölteni
+        if (/\.se1$/.test(url) && String.fromCharCode.apply(null, new Uint8Array(b, 0, Math.min(8, b.byteLength))) !== 'SWISSEPH')
+          throw new Error(url + ': nem Swiss Ephemeris adatfájl');
+        return b;
       });
     }
 
@@ -173,19 +181,20 @@
 
   /**
    * Betölti az adott év(ek)hez szükséges .se1 fájlokat (bolygók, Hold, kisbolygók), ha még nincsenek meg.
-   * Promise<{ loaded: [...], missing: [...] }>. Hiányzó fájlnál a bolygók Moshier-módban számolódnak.
+   * Promise<{ loaded: [...], missing: [...] }>. Hiányzó fájlnál (és az EPHE_BLOKKOK-on kívül) a bolygók Moshier-módban számolódnak.
    */
   SwissEph.prototype.ensureEphe = function (years) {
-    var self = this, need = [];
+    var self = this, need = [], nincs = [];
     (Array.isArray(years) ? years : [years]).forEach(function (y) {
       var s = SwissEph.epheBlock(y);
       if (!s) return;
       ['sepl', 'semo', 'seas'].forEach(function (p) {
         var n = p + s + '.se1';
+        if (EPHE_BLOKKOK.indexOf(s) < 0) { if (nincs.indexOf(n) < 0) nincs.push(n); return; }
         if (!self._files[n] && need.indexOf(n) < 0) need.push(n);
       });
     });
-    var res = { loaded: [], missing: [] };
+    var res = { loaded: [], missing: nincs };
     return Promise.all(need.map(function (n) {
       return self._getBin(self._base + '/ephe/' + n).then(function (b) {
         self._files[n] = new Uint8Array(b); self.loadedFiles.push(n); res.loaded.push(n);

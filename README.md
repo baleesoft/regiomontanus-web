@@ -20,7 +20,7 @@ public/                ← ez a tartalom kerül fel FTP-vel a tárhelyre
   swe/
     sweph.js           betöltő + csak olvasható WASI-réteg (függőség nélkül)
     swe.wasm           Swiss Ephemeris 2.10.04 (WebAssembly)
-    ephe/              .se1 adatfájlok i. e. 3000 – i. sz. 2999 (600 éves blokkok, igény szerint töltődnek) + sefstars.txt
+    ephe/              .se1 adatfájlok i. sz. 600 – 2999 (600 éves blokkok, igény szerint töltődnek; korábbra Moshier) + sefstars.txt
                        (a csillagkatalógus a Windows-os programéval azonos, 2018-as változat: ugyanazok a pozíciók)
   index.html           átirányítás az app/-ra
   app/                 a program: menüsor, eszköztár, mozaikos munkaasztal, részletes nézet, léptető
