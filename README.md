@@ -111,7 +111,7 @@ a Ceres–Vesta, a Chiron és a Pholus adatait. A kisbolygók külön fájljai (
 Moshier-efemerisz: amelyik 600 éves blokk nincs a `sweph.js` `EPHE_BLOKKOK` listáján (vagy nem tölthető le), arra az időszakra a
 `swe2.wasm` (2.10.04, adatfájl nélkül) számol Moshier-módban, mint a korábbi változat (figyelmeztetéssel; kisbolygó ott nincs).
 A szkript `BLOKKOK` listája és az `EPHE_BLOKKOK` egyezzen.
-A `.se3` fájlokat ugyanabból a commitból kell cserélni (a szkript ezt teszi). Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
+A `.se3` fájlokat és a két wasm-ot együtt kell cserélni (a szkript ezt teszi). Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
 (és a `sweph.js?v=` hivatkozást az `app/` és a `proba/` `index.html`-jében), hogy a böngésző ne keverje a régi
 gyorsítótárazott fájlokat az újakkal.
 
