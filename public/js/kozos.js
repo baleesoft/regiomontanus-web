@@ -81,7 +81,7 @@
   /* ---------- évszám, naptár ----------
    * Az évszám belül csillagászati (0 = i. e. 1, −62 = i. e. 63); a felületen és a .szk-ban történeti („i. e. 63”).
    * A naptár képletenként Gergely (alap, mint a Windows-os programban, visszavetítve) vagy Julián (a.naptar = 'J'). */
-  R.EV_MIN = -2999; R.EV_MAX = 2999;          // i. e. 3000 – i. sz. 2999 (a Moshier-efemeriszek tartománya)
+  R.EV_MIN = -2999; R.EV_MAX = 2999;          // i. e. 3000 – i. sz. 2999 (a felület tartománya; az adatfájlok: public/swe/ephe)
   R.evJo = function (ev) { return ev === Math.floor(ev) && ev >= R.EV_MIN && ev <= R.EV_MAX; };
   R.EV_HIBA = 'Az év i. e. 3000 és i. sz. 2999 között lehet.';
   R.evStr = function (ev) { return ev <= 0 ? 'i. e. ' + (1 - ev) : String(ev); };

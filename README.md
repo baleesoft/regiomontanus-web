@@ -5,8 +5,8 @@ A [Regiomontanus](https://regiomontanus.hu) asztrológiai program böngészős v
 
 ## Felépítés
 
-A bolygók, házak és állócsillagok számítása a böngészőben fut: a Swiss Ephemeris 2.10.04 hivatalos
-C-forrásából WebAssemblyre fordított modul olvassa a `.se1` adatfájlokat. A szervernek így nem kell
+A bolygók, házak és állócsillagok számítása a böngészőben fut: a Swiss Ephemeris 3.00 hivatalos
+C-forrásából WebAssemblyre fordított modul olvassa a `.se3` adatfájlokat (JPL DE441). A szervernek így nem kell
 natív kódot futtatnia. A képlet-elemzést (fényszögek, házurak, énállapotok, életstratégia) egy
 szerveroldali végpont (`api/szamol.php`), két képlet összevetését (keresztkapcsolati fényszögek) az
 `api/osszevet.php` végzi, a településkeresést az `api/telepules.php`, a horoszkópolvasó szövegeit
@@ -19,8 +19,9 @@ pedig egy rövid beépített listából keres.
 public/                ← ez a tartalom kerül fel FTP-vel a tárhelyre
   swe/
     sweph.js           betöltő + csak olvasható WASI-réteg (függőség nélkül)
-    swe.wasm           Swiss Ephemeris 2.10.04 (WebAssembly)
-    ephe/              .se1 adatfájlok i. sz. 600 – 2999 (600 éves blokkok, igény szerint töltődnek; korábbra Moshier) + sefstars.txt
+    swe.wasm           Swiss Ephemeris 3.00 (WebAssembly, beépített efemerisz nélkül)
+    ephe/              sepl*.se3 adatfájlok i. sz. 600 – 2999 (600 éves blokkok, igény szerint töltődnek; ami nincs fent, arra az
+                       időszakra nincs planétapozíció – SE3-ban nincs Moshier-efemerisz) + sefstars.txt
                        (a csillagkatalógus a Windows-os programéval azonos, 2018-as változat: ugyanazok a pozíciók)
   index.html           átirányítás az app/-ra
   app/                 a program: menüsor, eszköztár, mozaikos munkaasztal, részletes nézet, léptető
@@ -100,12 +101,14 @@ Esc (vissza a mozaikhoz).
 
 ```bash
 pip install ziglang
-tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph a7a49ba (2.10.04)
+tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph3 d8cf0d5 (3.00.00), blokkok _06 _12 _18 _24
+BLOKKOK="m30 m24 m18 m12 m06 _00 _06 _12 _18 _24" tools/build-wasm.sh   # i. e. 3000-ig (fájlonként ~2,4 MB)
 ```
 
-A `public/swe/ephe/` .se1 fájljait mindig együtt, ugyanabból a commitból kell cserélni (a szkript ezt teszi), és
-feltöltéskor is mind egyszerre: régi és új generációs `sepl*/seas*` fájl egymás mellett a 600 éves fájlhatár közelében
-fokos hibát adhat a Jupiter és a Szaturnusz helyében. Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
+A Swiss Ephemeris 3 a régi `sepl/semo/seas*.se1` fájlokat nem olvassa: egy `sepl*.se3` fájl tartalmazza a bolygókat, a Holdat,
+a Ceres–Vesta, a Chiron és a Pholus adatait. A kisbolygók külön fájljai (`se*.se1`, `ast*/…`) változatlanok. Moshier-efemerisz nincs:
+amelyik 600 éves blokk fájlja nincs a szerveren, arra az időszakra a program a házakat megmutatja, a planétákat nem (figyelmeztetéssel).
+A `.se3` fájlokat ugyanabból a commitból kell cserélni (a szkript ezt teszi). Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
 (és a `sweph.js?v=` hivatkozást az `app/` és a `proba/` `index.html`-jében), hogy a böngésző ne keverje a régi
 gyorsítótárazott fájlokat az újakkal.
 

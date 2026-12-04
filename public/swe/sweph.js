@@ -1,18 +1,19 @@
 /*
- * sweph.js – Swiss Ephemeris (2.10.04) WebAssembly betöltő a Regiomontanus webes változatához.
- * Függőség nélküli: saját, csak olvasható WASI-réteggel adja át a .se1 fájlokat a C kódnak.
+ * sweph.js – Swiss Ephemeris (3.00) WebAssembly betöltő a Regiomontanus webes változatához.
+ * Függőség nélküli: saját, csak olvasható WASI-réteggel adja át a .se3 / .se1 fájlokat a C kódnak.
+ * SE3: a bolygók, a Hold és a fő kisbolygók egy sepl*.se3 fájlban (600 évenként, JPL DE441); Moshier-efemerisz nincs.
  * Licenc: AGPL-3.0 (Swiss Ephemeris © Astrodienst AG).
  */
 (function (global) {
   'use strict';
 
   var EPHE_DIR = '/ephe';
-  // A swe.wasm és az adatfájlok együtt cserélendők: régi és új generációs sepl/seas fájl egymás mellett (pl. a böngésző
-  // gyorsítótárából) a fájlhatárnál fokos hibát adhat. Új fordításnál / adatfájlcserénél ezt kell átírni.
-  var ADAT_VER = '2.10.04-20261122';
-  // A szerveren lévő 600 éves blokkok (i. sz. 600–2999). A többi évre a fájlt nem is kérjük: a bolygók és a Hold a
-  // beépített Moshier-efemerisszel számolódnak (a tárhely mérete miatt, 2026-11-22), kisbolygó ott nem számolható.
-  var EPHE_BLOKKOK = ['_06', '_12', '_18', '_24'];
+  // A swe.wasm és az adatfájlok együtt cserélendők (a böngésző gyorsítótára miatt is). Új fordításnál / adatfájlcserénél
+  // ezt kell átírni.
+  var ADAT_VER = '3.00-20261204';
+  // SE3-ban nincs Moshier-efemerisz: adatfájl nélkül az adott időszakra nincs bolygópozíció. A szerveren lévő blokkokat
+  // nem soroljuk fel – ami nincs fent (404, vagy a tárhely 200-as HTML-hibaoldala), azt a munkamenetben többé nem kérjük.
+  // Fájlonként ~2,4 MB, 600 év; a fájlnév a swi_gen_filename szerint: sepl_18.se3 (1800–2399), seplm06.se3 (i. e. 600–1).
   var ERRNO = { SUCCESS: 0, BADF: 8, INVAL: 28, NOENT: 44, NOSYS: 52 };
 
   // Swiss Ephemeris konstansok (swephexp.h)
@@ -132,7 +133,7 @@
   SwissEph.load = function (opts) {
     opts = opts || {};
     var base = (opts.base || '.').replace(/\/$/, '');
-    var names = opts.files || ['sepl_18.se1', 'semo_18.se1', 'seas_18.se1', 'sefstars.txt'];
+    var names = opts.files || ['sepl_18.se3', 'sefstars.txt'];
     var files = {};
     var memRef = { mem: null };
 
@@ -142,7 +143,7 @@
         return r.arrayBuffer();
       }).then(function (b) {
         // a tárhely hiányzó fájlnál 200-as kóddal a 404-es HTML-oldalt adja – azt nem szabad adatfájlként betölteni
-        if (/\.se1$/.test(url) && String.fromCharCode.apply(null, new Uint8Array(b, 0, Math.min(8, b.byteLength))) !== 'SWISSEPH')
+        if (/\.se[13]$/.test(url) && String.fromCharCode.apply(null, new Uint8Array(b, 0, Math.min(8, b.byteLength))) !== 'SWISSEPH')
           throw new Error(url + ': nem Swiss Ephemeris adatfájl');
         return b;
       });
@@ -168,10 +169,9 @@
     });
   };
 
-  /** A 600 éves adatfájl-blokk utótagja egy évre: 1436 -> '_12', 2026 -> '_18'. */
   /** A Swiss Ephemeris fájlnév-blokkja (600 évenként; swi_gen_filename): 1981 → '_18', 0..599 → '_00', −62 (i. e. 63) → 'm06' */
   SwissEph.epheBlock = function (year) {
-    if (year < -5400 || year > 5399) return null;
+    if (year < -13200 || year > 17191) return null;
     var c = Math.trunc(year / 100);
     if (year < 0 && year % 100 !== 0) c--;
     while (c % 6 !== 0) c--;
@@ -179,27 +179,23 @@
     return (c < 0 ? 'm' : '_') + (b < 10 ? '0' + b : b);
   };
 
+  /** Az év adatfájlja: 1981 → 'sepl_18.se3' */
+  SwissEph.epheFile = function (year) {
+    var s = SwissEph.epheBlock(year);
+    return s ? 'sepl' + s + '.se3' : null;
+  };
+
   /**
-   * Betölti az adott év(ek)hez szükséges .se1 fájlokat (bolygók, Hold, kisbolygók), ha még nincsenek meg.
-   * Promise<{ loaded: [...], missing: [...] }>. Hiányzó fájlnál (és az EPHE_BLOKKOK-on kívül) a bolygók Moshier-módban számolódnak.
+   * Betölti az adott év(ek)hez szükséges sepl*.se3 fájlokat (bolygók, Hold, Ceres–Vesta, Chiron, Pholus), ha még nincsenek meg.
+   * Promise<{ loaded: [...], missing: [...] }>. Hiányzó fájlnál erre az időszakra nincs bolygópozíció (calcUt hibát ad).
    */
   SwissEph.prototype.ensureEphe = function (years) {
-    var self = this, need = [], nincs = [];
+    var need = [];
     (Array.isArray(years) ? years : [years]).forEach(function (y) {
-      var s = SwissEph.epheBlock(y);
-      if (!s) return;
-      ['sepl', 'semo', 'seas'].forEach(function (p) {
-        var n = p + s + '.se1';
-        if (EPHE_BLOKKOK.indexOf(s) < 0) { if (nincs.indexOf(n) < 0) nincs.push(n); return; }
-        if (!self._files[n] && need.indexOf(n) < 0) need.push(n);
-      });
+      var n = SwissEph.epheFile(y);
+      if (n && need.indexOf(n) < 0) need.push(n);
     });
-    var res = { loaded: [], missing: nincs };
-    return Promise.all(need.map(function (n) {
-      return self._getBin(self._base + '/ephe/' + n).then(function (b) {
-        self._files[n] = new Uint8Array(b); self.loadedFiles.push(n); res.loaded.push(n);
-      }, function () { res.missing.push(n); });
-    })).then(function () { return res; });
+    return this.ensureFiles(need);
   };
 
   /** Tetszőleges adatfájlok (pl. 'ast999/s999044.se1') betöltése az ephe/ alól, ha még nincsenek meg. Promise<{ loaded, missing }> */

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Swiss Ephemeris -> WebAssembly (public/swe/swe.wasm), reprodukálható fordítás.
+# Swiss Ephemeris 3 -> WebAssembly (public/swe/swe.wasm), reprodukálható fordítás.
 # Követelmény: git, python3, pip install ziglang
-# Használat: tools/build-wasm.sh [swisseph-commit]
+# Használat: tools/build-wasm.sh [swisseph3-commit]
 set -euo pipefail
 
-COMMIT="${1:-a7a49ba}"   # aloistr/swisseph, 2026-11-22 (v2.10.04: új Delta T, fájlhatár-javítás, 2026. novemberi sepl/seas)
+COMMIT="${1:-d8cf0d5}"   # aloistr/swisseph3, 2026-12-04 (v3.00.00: JPL DE441, sepl*.se3, Moshier nélkül)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-git clone --quiet https://github.com/aloistr/swisseph "$WORK/swisseph"
-git -C "$WORK/swisseph" checkout --quiet "$COMMIT"
-SRC="$WORK/swisseph"
+git clone --quiet https://github.com/aloistr/swisseph3 "$WORK/swisseph3"
+git -C "$WORK/swisseph3" checkout --quiet "$COMMIT"
+SRC="$WORK/swisseph3"
 
 EXPORTS=(swe_set_ephe_path swe_version swe_julday swe_revjul swe_utc_to_jd swe_deltat
          swe_calc_ut swe_calc swe_houses_ex swe_houses_ex2 swe_houses_armc swe_house_pos swe_fixstar2_ut
@@ -21,17 +21,19 @@ EXPORTS=(swe_set_ephe_path swe_version swe_julday swe_revjul swe_utc_to_jd swe_d
 LDFLAGS=()
 for f in "${EXPORTS[@]}"; do LDFLAGS+=("-Wl,--export=$f"); done
 
-python3 -m ziglang cc -target wasm32-wasi -O2 -DNO_SWE_GLP -mexec-model=reactor \
+# -DSE3_NOBUILTIN: a beépített 1200–2400-as efemerisz (sepl_12/sepl_18, ~4,8 MB) NEM kerül a swe.wasm-ba – a böngésző
+# a .se3 fájlt igény szerint tölti, így egy képlethez ~2,4 MB elég (a beépítettel minden oldalbetöltés ~7 MB lenne).
+python3 -m ziglang cc -target wasm32-wasi -O2 -DNO_SWE_GLP -DSE3_NOBUILTIN -mexec-model=reactor \
   -o "$ROOT/public/swe/swe.wasm" \
   "$SRC"/{swecl,swedate,swehel,swehouse,swejpl,swemmoon,swemplan,sweph,swephlib}.c \
   "${LDFLAGS[@]}" -lm
 
-# Adatfájlok: 600 éves blokkok i. sz. 600 – 2999 (a böngésző évszám szerint, igény szerint tölti be). Korábbra a
-# tárhely mérete miatt nincs fájl: Moshier-efemerisz (sweph.js EPHE_BLOKKOK – a kettőnek egyeznie kell).
-# MINDIG az összeset egyszerre és ugyanabból a commitból: régi és új generációs sepl/seas fájl egymás mellett
-# a fájlhatár közelében fokos hibát adhat a Jupiterre és a Szaturnuszra (Swiss Ephemeris, 2026.11.21-i levél).
-for b in _06 _12 _18 _24; do
-  for p in sepl semo seas; do cp "$SRC/ephe/${p}${b}.se1" "$ROOT/public/swe/ephe/"; done
+# Adatfájlok: sepl*.se3, 600 éves blokkok (bolygók, Hold, Ceres–Vesta, Chiron, Pholus egy fájlban; a régi
+# sepl/semo/seas*.se1-et az SE3 nem olvassa). A böngésző az évszám szerint, igény szerint tölti; ami nincs a szerveren,
+# arra az időszakra nincs planétapozíció (SE3-ban nincs Moshier-efemerisz). Alapból i. sz. 600 – 2999 (a tárhely mérete
+# miatt); korábbra: BLOKKOK="m30 m24 m18 m12 m06 _00 _06 _12 _18 _24" tools/build-wasm.sh  (i. e. 3000-ig, ~2,4 MB/fájl).
+for b in ${BLOKKOK:-_06 _12 _18 _24}; do
+  cp "$SRC/ephe/sepl${b}.se3" "$ROOT/public/swe/ephe/"
 done
 # A sefstars.txt NEM innen jön: a Windows-os Regiomontanus 2018-as katalógusa van a repóban (ugyanazok a pozíciók,
 # és benne van mind a 737 csillag – az újabbal a ,32Dra nem található).

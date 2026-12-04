@@ -386,7 +386,6 @@ SZAVAK.update({
     'A Hold jegye a pontos születési idő ismerete nélkül valószínűsítve.': 'The Moon’s sign is estimated without the exact time of birth.',
     'Az Ascendens és a születési uralkodó jegye a pontos születési idő ismerete nélkül nem meghatározható.': 'The Ascendant and the sign of the birth ruler cannot be determined without the exact time of birth.',
     'A szülői programok a pontos születési idő ismerete nélkül nem meghatározhatók.': 'The parental programmes cannot be determined without the exact time of birth.',
-    'Egyes testek Moshier-módban számolódtak (hiányzó adatfájl:': 'Some bodies were calculated in Moshier mode (missing data file:',
     'Jegyek és játszmák – névjegy': 'Signs and Games – about', 'Születési értesítő – névjegy': 'Birth announcement – about',
     'Születési értesítő mentése képként': 'Save birth announcement as image', 'Tovább a születési értesítőhöz': 'On to the birth announcement',
     'Design: Rákos Péter': 'Design: Péter Rákos', 'Swiss Ephemeris inside': 'Swiss Ephemeris inside',
@@ -455,6 +454,8 @@ MINTAK = [
     # sorrend számít: a pontosabbak előbb
     ('Nincs ilyen nap: {0} (Julián-naptár).', 'No such day: {0} (Julian calendar).'), ('i. e. {0}', 'BC {0}'),
     ('{0}: nem nyitható meg – {1}', '{0}: cannot be opened – {1}'),
+    ('Erre az időszakra nincs efemerisz-adatfájl a szerveren ({0}), ezért a planéták nem számolhatók.',
+     'There is no ephemeris data file on the server for this period ({0}), so the planets cannot be calculated.'),
     ('{0}: csak .szk / .hor képletfájl nyitható meg.', '{0}: only .szk / .hor chart files can be opened.'),
     ('{0}: csak .szk / .hor képletfájl (és .mgj jegyzetfájl) nyitható meg.', '{0}: only .szk / .hor chart files (and .mgj notes files) can be opened.'),
     ('Beállítások betöltve: {0}.', 'Settings loaded: {0}.'), ('{0} (Placidus): {1}.', '{0} (Placidus): {1}.'), ('{0} (Morinus): {1}.', '{0} (Morinus): {1}.'),

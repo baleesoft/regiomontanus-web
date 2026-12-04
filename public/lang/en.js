@@ -194,7 +194,6 @@ Regio.Nyelv.szotar("en",
 "E-mail:": "E-mail:",
 "Egyebek": "Miscellaneous",
 "Egyenlő": "Equal",
-"Egyes testek Moshier-módban számolódtak (hiányzó adatfájl:": "Some bodies were calculated in Moshier mode (missing data file:",
 "Egymás mellett": "Side by side",
 "Egymáson": "Overlaid",
 "Egyszarvú": "Monoceros",
@@ -1002,6 +1001,10 @@ Regio.Nyelv.szotar("en",
 [
 "{0}: nem nyitható meg – {1}",
 "{0}: cannot be opened – {1}"
+],
+[
+"Erre az időszakra nincs efemerisz-adatfájl a szerveren ({0}), ezért a planéták nem számolhatók.",
+"There is no ephemeris data file on the server for this period ({0}), so the planets cannot be calculated."
 ],
 [
 "{0}: csak .szk / .hor képletfájl nyitható meg.",

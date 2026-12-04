@@ -130,11 +130,10 @@
       var flag = SE.FLG_SWIEPH | SE.FLG_SPEED | (b.sid ? SE.FLG_SIDEREAL : 0);
       var hz = se.housesEx(jd, b.sid ? SE.FLG_SIDEREAL : 0, b.lat, b.lon, b.hsys);
       if (b.ismeretlen) hz = kos0(hz);
-      var poz = {}, moshier = false, hianyzo = [];
+      var poz = {}, hianyzo = [];
       SZAMOLT.forEach(function (id) {
         var x = se.calcUt(jd, id, flag);
         if (x.flag < 0) { hianyzo.push(nev(id)); return; }
-        if (x.flag & SE.FLG_MOSEPH) moshier = true;
         poz[id] = x;
       });
       var csillagok = CSILLAGOK.map(function (n) { return se.fixstar2Ut(n, jd, SE.FLG_SWIEPH | (b.sid ? SE.FLG_SIDEREAL : 0)); });
@@ -144,8 +143,8 @@
       megjelenit(keplet, null);
 
       var msg = [];
-      if (moshier) msg.push('Egyes testek Moshier-módban számolódtak (hiányzó adatfájl: ' + eph.missing.join(', ') + ').');
-      if (hianyzo.length) msg.push('Erre az időpontra nincs adat: ' + hianyzo.join(', ') + '.');
+      if (eph.missing.length) msg.push('Erre az időszakra nincs efemerisz-adatfájl a szerveren (' + eph.missing.join(', ') + '), ezért a planéták nem számolhatók.');
+      else if (hianyzo.length) msg.push('Erre az időpontra nincs adat: ' + hianyzo.join(', ') + '.');
       setStatus('status2', 'warn', msg.join(' '));
       setStatus('status', 'ok', 'Pozíciók kiszámolva. Képlet-elemzés lekérése a szervertől…');
 
