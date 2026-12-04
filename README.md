@@ -19,9 +19,10 @@ pedig egy rövid beépített listából keres.
 public/                ← ez a tartalom kerül fel FTP-vel a tárhelyre
   swe/
     sweph.js           betöltő + csak olvasható WASI-réteg (függőség nélkül)
-    swe.wasm           Swiss Ephemeris 3.00 (WebAssembly, beépített efemerisz nélkül)
-    ephe/              sepl*.se3 adatfájlok i. sz. 600 – 2999 (600 éves blokkok, igény szerint töltődnek; ami nincs fent, arra az
-                       időszakra nincs planétapozíció – SE3-ban nincs Moshier-efemerisz) + sefstars.txt
+    swe.wasm           Swiss Ephemeris 3.00 (WebAssembly, beépített efemerisz és debuginformáció nélkül, ~0,4 MB)
+    swe2.wasm          Swiss Ephemeris 2.10.04 Moshier-motor (~0,5 MB): csak akkor töltődik, ha az évhez nincs .se3 fájl
+                       (alapból i. sz. 600 előtt; i. e. 3000-ig) – az SE3-ból a Moshier-efemerisz kikerült
+    ephe/              sepl*.se3 adatfájlok i. sz. 600 – 2999 (600 éves blokkok, igény szerint töltődnek) + sefstars.txt
                        (a csillagkatalógus a Windows-os programéval azonos, 2018-as változat: ugyanazok a pozíciók)
   index.html           átirányítás az app/-ra
   app/                 a program: menüsor, eszköztár, mozaikos munkaasztal, részletes nézet, léptető
@@ -101,13 +102,15 @@ Esc (vissza a mozaikhoz).
 
 ```bash
 pip install ziglang
-tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph3 d8cf0d5 (3.00.00), blokkok _06 _12 _18 _24
+tools/build-wasm.sh            # alapértelmezés: aloistr/swisseph3 d8cf0d5 (3.00.00) + aloistr/swisseph a7a49ba (2.10.04, Moshier), blokkok _06 _12 _18 _24
 BLOKKOK="m30 m24 m18 m12 m06 _00 _06 _12 _18 _24" tools/build-wasm.sh   # i. e. 3000-ig (fájlonként ~2,4 MB)
 ```
 
 A Swiss Ephemeris 3 a régi `sepl/semo/seas*.se1` fájlokat nem olvassa: egy `sepl*.se3` fájl tartalmazza a bolygókat, a Holdat,
-a Ceres–Vesta, a Chiron és a Pholus adatait. A kisbolygók külön fájljai (`se*.se1`, `ast*/…`) változatlanok. Moshier-efemerisz nincs:
-amelyik 600 éves blokk fájlja nincs a szerveren, arra az időszakra a program a házakat megmutatja, a planétákat nem (figyelmeztetéssel).
+a Ceres–Vesta, a Chiron és a Pholus adatait. A kisbolygók külön fájljai (`se*.se1`, `ast*/…`) változatlanok. Az SE3-ban nincs
+Moshier-efemerisz: amelyik 600 éves blokk nincs a `sweph.js` `EPHE_BLOKKOK` listáján (vagy nem tölthető le), arra az időszakra a
+`swe2.wasm` (2.10.04, adatfájl nélkül) számol Moshier-módban, mint a korábbi változat (figyelmeztetéssel; kisbolygó ott nincs).
+A szkript `BLOKKOK` listája és az `EPHE_BLOKKOK` egyezzen.
 A `.se3` fájlokat ugyanabból a commitból kell cserélni (a szkript ezt teszi). Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
 (és a `sweph.js?v=` hivatkozást az `app/` és a `proba/` `index.html`-jében), hogy a böngésző ne keverje a régi
 gyorsítótárazott fájlokat az újakkal.

@@ -1,7 +1,9 @@
 /*
  * sweph.js – Swiss Ephemeris (3.00) WebAssembly betöltő a Regiomontanus webes változatához.
  * Függőség nélküli: saját, csak olvasható WASI-réteggel adja át a .se3 / .se1 fájlokat a C kódnak.
- * SE3: a bolygók, a Hold és a fő kisbolygók egy sepl*.se3 fájlban (600 évenként, JPL DE441); Moshier-efemerisz nincs.
+ * SE3: a bolygók, a Hold és a fő kisbolygók egy sepl*.se3 fájlban (600 évenként, JPL DE441). Az SE3-ból kikerült a Moshier-
+ * efemerisz: ahol nincs .se3 fájl a szerveren (alapból i. sz. 600 előtt), ott egy második, csak ilyenkor betöltődő motor
+ * (swe2.wasm = Swiss Ephemeris 2.10.04, adatfájl nélkül → Moshier, i. e. 3000 – i. sz. 3000) számol – mint eddig.
  * Licenc: AGPL-3.0 (Swiss Ephemeris © Astrodienst AG).
  */
 (function (global) {
@@ -11,8 +13,10 @@
   // A swe.wasm és az adatfájlok együtt cserélendők (a böngésző gyorsítótára miatt is). Új fordításnál / adatfájlcserénél
   // ezt kell átírni.
   var ADAT_VER = '3.00-20261204';
-  // SE3-ban nincs Moshier-efemerisz: adatfájl nélkül az adott időszakra nincs bolygópozíció. A szerveren lévő blokkokat
-  // nem soroljuk fel – ami nincs fent (404, vagy a tárhely 200-as HTML-hibaoldala), azt a munkamenetben többé nem kérjük.
+  // A szerveren lévő 600 éves blokkok (i. sz. 600–2999; a tárhely mérete miatt, 2026-11-22). A többi évre a fájlt nem is kérjük:
+  // ott a Moshier-motor (swe2.wasm) számol. A tools/build-wasm.sh BLOKKOK listájának ezzel egyeznie kell. Ami a listán van, de
+  // mégsem tölthető le (404, vagy a tárhely 200-as HTML-hibaoldala), azt a munkamenetben többé nem kérjük, és szintén Moshier.
+  var EPHE_BLOKKOK = ['_06', '_12', '_18', '_24'];
   // Fájlonként ~2,4 MB, 600 év; a fájlnév a swi_gen_filename szerint: sepl_18.se3 (1800–2399), seplm06.se3 (i. e. 600–1).
   var ERRNO = { SUCCESS: 0, BADF: 8, INVAL: 28, NOENT: 44, NOSYS: 52 };
 
@@ -135,7 +139,6 @@
     var base = (opts.base || '.').replace(/\/$/, '');
     var names = opts.files || ['sepl_18.se3', 'sefstars.txt'];
     var files = {};
-    var memRef = { mem: null };
 
     function getBin(url) {
       return fetch(url + '?v=' + ADAT_VER).then(function (r) {
@@ -154,20 +157,54 @@
     });
 
     return Promise.all([getBin(base + '/swe.wasm')].concat(fileLoads)).then(function (res) {
-      var wasi = makeWasi(files, function () { return memRef.mem; }, opts.log);
-      return WebAssembly.instantiate(res[0], { wasi_snapshot_preview1: wasi });
-    }).then(function (r) {
-      memRef.mem = r.instance.exports.memory;
-      r.instance.exports._initialize();
-      var se = new SwissEph(r.instance);
-      se.setEphePath(EPHE_DIR);
+      return peldany(res[0], files, opts.log);
+    }).then(function (se) {
       se._files = files;          // a WASI-réteg ugyanezt az objektumot látja: utólag is bővíthető
       se._base = base;
       se._getBin = getBin;
+      se._log = opts.log;
       se.loadedFiles = names.slice();
       return se;
     });
   };
+
+  /** Egy wasm-motor példányosítása a közös (memóriabeli) fájlokkal. */
+  function peldany(wasmBuf, files, log) {
+    var memRef = { mem: null };
+    var wasi = makeWasi(files, function () { return memRef.mem; }, log);
+    return WebAssembly.instantiate(wasmBuf, { wasi_snapshot_preview1: wasi }).then(function (r) {
+      memRef.mem = r.instance.exports.memory;
+      r.instance.exports._initialize();
+      var se = new SwissEph(r.instance);
+      se.setEphePath(EPHE_DIR);
+      return se;
+    });
+  }
+
+  /**
+   * A Moshier-motor (swe2.wasm, Swiss Ephemeris 2.10.04) betöltése – csak akkor, ha egy évhez nincs .se3 fájl.
+   * Ugyanazokat a fájlokat látja (sefstars.txt, kisbolygók); bolygófájlt (.se1) nem kap, ezért Moshier-módban számol.
+   * Promise<SwissEph|null>
+   */
+  SwissEph.prototype._moshierBetolt = function () {
+    var self = this;
+    if (!self._moshierP) {
+      self._moshierP = self._getBin(self._base + '/swe2.wasm').then(function (b) {
+        return peldany(b, self._files, self._log);
+      }).then(function (alt) { self._alt = alt; return alt; }, function () { return null; });
+    }
+    return self._moshierP;
+  };
+
+  /** Az a motor, amelyik a jd időpontra számol: a Moshier-motor, ha az év .se3 fájlja nincs a szerveren (és a motor betöltődött). */
+  SwissEph.prototype._motor = function (jd) {
+    if (!this._alt || !this._hianyzik) return this;
+    var y = this.revjul(jd, jd >= 2299160.5 ? SE.GREG_CAL : SE.JUL_CAL).year;
+    return this._hianyzik[SwissEph.epheFile(y)] ? this._alt : this;
+  };
+
+  /** A Moshier-motor használatban van-e a jd időpontra (a felület jelzéséhez). */
+  SwissEph.prototype.moshierE = function (jd) { return this._motor(jd) !== this; };
 
   /** A Swiss Ephemeris fájlnév-blokkja (600 évenként; swi_gen_filename): 1981 → '_18', 0..599 → '_00', −62 (i. e. 63) → 'm06' */
   SwissEph.epheBlock = function (year) {
@@ -187,15 +224,22 @@
 
   /**
    * Betölti az adott év(ek)hez szükséges sepl*.se3 fájlokat (bolygók, Hold, Ceres–Vesta, Chiron, Pholus), ha még nincsenek meg.
-   * Promise<{ loaded: [...], missing: [...] }>. Hiányzó fájlnál erre az időszakra nincs bolygópozíció (calcUt hibát ad).
+   * Promise<{ loaded: [...], missing: [...], moshier: bool }>. Hiányzó fájlnál a Moshier-motor töltődik be (moshier: true), és az
+   * arra az időszakra eső számításokat az végzi; ha az sem érhető el, ott nincs bolygópozíció (calcUt hibát ad).
    */
   SwissEph.prototype.ensureEphe = function (years) {
-    var need = [];
+    var self = this, need = [];
+    self._hianyzik = self._hianyzik || {};
     (Array.isArray(years) ? years : [years]).forEach(function (y) {
       var n = SwissEph.epheFile(y);
-      if (n && need.indexOf(n) < 0) need.push(n);
+      if (!n || need.indexOf(n) >= 0) return;
+      if (EPHE_BLOKKOK.indexOf(SwissEph.epheBlock(y)) < 0) self._hianyzik[n] = true;   // nincs a szerveren: nem kérjük
+      need.push(n);
     });
-    return this.ensureFiles(need);
+    return this.ensureFiles(need).then(function (r) {
+      if (!r.missing.length) { r.moshier = false; return r; }
+      return self._moshierBetolt().then(function (alt) { r.moshier = !!alt; return r; });
+    });
   };
 
   /** Tetszőleges adatfájlok (pl. 'ast999/s999044.se1') betöltése az ephe/ alól, ha még nincsenek meg. Promise<{ loaded, missing }> */
@@ -323,6 +367,17 @@
   SwissEph.prototype.mooncrossUt = function (x2cross, jdUt, iflag) {
     return this.x.swe_mooncross_ut(x2cross, jdUt, iflag, this.pSerr);
   };
+
+  // Az időponthoz kötött hívások a _motor(jd) szerinti motorra mennek (a jd argumentum sorszáma szerint). A Moshier-motor saját
+  // _alt nélkül önmagát adja vissza. housesArmc, julday, revjul stb. motorfüggetlen – mindig a fő (SE3) motor.
+  [['deltat', 0], ['sidtime', 0], ['calcUt', 0], ['calc', 0], ['housesEx', 0], ['fixstar2Ut', 1], ['ayanamsaUt', 0],
+   ['ayanamsaUtMod', 0], ['timeEqu', 0], ['phenoUt', 0], ['riseTrans', 0], ['solcrossUt', 1], ['mooncrossUt', 1]].forEach(function (m) {
+    var eredeti = SwissEph.prototype[m[0]], i = m[1];
+    SwissEph.prototype[m[0]] = function () {
+      var e = this._motor(arguments[i]);
+      return eredeti.apply(e, arguments);
+    };
+  });
 
   global.SwissEph = SwissEph;
 })(typeof window !== 'undefined' ? window : globalThis);

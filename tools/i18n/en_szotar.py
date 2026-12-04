@@ -386,6 +386,7 @@ SZAVAK.update({
     'A Hold jegye a pontos születési idő ismerete nélkül valószínűsítve.': 'The Moon’s sign is estimated without the exact time of birth.',
     'Az Ascendens és a születési uralkodó jegye a pontos születési idő ismerete nélkül nem meghatározható.': 'The Ascendant and the sign of the birth ruler cannot be determined without the exact time of birth.',
     'A szülői programok a pontos születési idő ismerete nélkül nem meghatározhatók.': 'The parental programmes cannot be determined without the exact time of birth.',
+    'Egyes testek Moshier-módban számolódtak (hiányzó adatfájl:': 'Some bodies were calculated in Moshier mode (missing data file:',
     'Jegyek és játszmák – névjegy': 'Signs and Games – about', 'Születési értesítő – névjegy': 'Birth announcement – about',
     'Születési értesítő mentése képként': 'Save birth announcement as image', 'Tovább a születési értesítőhöz': 'On to the birth announcement',
     'Design: Rákos Péter': 'Design: Péter Rákos', 'Swiss Ephemeris inside': 'Swiss Ephemeris inside',

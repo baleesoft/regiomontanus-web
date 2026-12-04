@@ -119,10 +119,11 @@
       var flag = SE.FLG_SWIEPH | SE.FLG_SPEED | (sid ? SE.FLG_SIDEREAL : 0);
       var hz = se.housesEx(jd, sid ? SE.FLG_SIDEREAL : 0, a.lat, a.lon, hsys);
       if (K.kos0e(a)) hz = kos0(hz);
-      var poz = {}, fig = [], hianyzo = [];
+      var poz = {}, fig = [], moshier = false, hianyzo = [];
       R.SZAMOLT.forEach(function (id) {
         var x = se.calcUt(jd, id, flag);
         if (x.flag < 0) { hianyzo.push(R.nev(id)); return; }
+        if (x.flag & SE.FLG_MOSEPH) moshier = true;   // a Moshier-motor (swe2.wasm) számolta
         poz[id] = x;
       });
       // Eris, üstökösök, Magellán: swe_calc efemerisz-idővel, mint a Windows-os; ha nincs adat az időpontra, kimarad
@@ -131,10 +132,11 @@
         if (x.flag >= 0) poz[id] = x;
       });
       if (a.tipus === 'persp' && !K.kos0e(a) && poz[a.perspId]) hz = perspektiva(hz, poz[a.perspId].lon, a.perspId);
-      // Swiss Ephemeris 3: Moshier-efemerisz nincs – adatfájl nélkül az időszakra nincs planétapozíció. Ilyenkor a fájl nélkül
-      // is számolható közepes holdcsomót / Lilithet sem mutatjuk, és elemzés sincs (az életstratégia stb. csak az ASC-ből félrevezető).
-      var nincsFajl = eph.missing.length > 0;
+      // Adatfájl nélkül a Moshier-motor számol (sweph.js). Ha az sem tölthető be, az időszakra nincs planétapozíció: ilyenkor a fájl
+      // nélkül is számolható közepes holdcsomót / Lilithet sem mutatjuk, és elemzés sincs (csak az ASC-ből félrevezető lenne).
+      var nincsFajl = eph.missing.length > 0 && !eph.moshier;
       if (nincsFajl) poz = {};
+      if (moshier) fig.push('Egyes testek Moshier-módban számolódtak (hiányzó adatfájl: ' + eph.missing.join(', ') + ').');
       if (nincsFajl) fig.push('Erre az időszakra nincs efemerisz-adatfájl a szerveren (' + eph.missing.join(', ') + '), ezért a planéták nem számolhatók.');
       else if (hianyzo.length) fig.push('Erre az időpontra nincs adat: ' + hianyzo.join(', ') + '.');
       var eps = se.calc(jd + se.deltat(jd), -1, 0).lon; // SE_ECL_NUT: valódi ferdeség
