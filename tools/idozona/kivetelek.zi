@@ -1,0 +1,63 @@
+# Regiomontanus – történeti időzóna-kivételek (tzdb-forrásformátum, ld. a tz repó zic.8 leírását)
+#
+# Olyan területek, amelyek mai IANA-zónája 1970 előtt (vagy utána is) mást mutatna, mint ami ott
+# valójában érvényes volt. A tools/idozona/build-idozona.py a tzdb fájljaival együtt fordítja (zic),
+# így a tzdb szabályai (Rule Hungary, C-Eur, Russia, EU …) itt is használhatók.
+#
+# A zónák neve „Regio/…” – nem IANA-név, a böngésző nem ismeri. Ezért minden zónához meg kell adni,
+# melyik IANA-zóna veszi át és mikortól (attól kezdve az Intl számol, mert onnan már egyeznek):
+#   # @utana <zóna> <IANA-zóna> <év>        (az év január 1-jétől, UT)
+# A build-idozona.py ellenőrzi, hogy a megadott évtől 2100-ig a két zóna valóban egyezik.
+#
+# A településekhez a regiomontanus-web-api tools/build-telepules.py KIVETEL_ZONAK táblája rendeli.
+#
+# Szabály: csak forrással alátámasztható adat kerül ide. Ahol a forrás bizonytalan, a sor mellé
+# „bizonytalan” megjegyzés kerül.
+
+# ---------------------------------------------------------------------------------------------
+# Kárpátalja (Ungvár, Munkács, Beregszász, Huszt, Nagyszőlős …)
+#
+# A mai tzdb Kárpátalját a Europe/Kyiv zónába sorolja (a régi Europe/Uzhgorod zónát 2022b-ben
+# összevonták vele, a korábbi története nem került a backzone-ba). A Kyiv-zóna 1930–1941 között
+# moszkvai időt (+3) ad, holott Kárpátalja akkor Csehszlovákiához, majd Magyarországhoz tartozott (+1).
+#
+# Az időszakok (az óra a mindenkori államot követte – ez feltevés, ahol nincs külön forrás):
+#   1890 Oct – 1918       Osztrák–Magyar Monarchia: mint Europe/Budapest (C-Eur szabály)
+#   1918                  Magyar Királyság: Rule Hungary (1918. ápr. 15. – szept. 16. nyári idő)
+#   1919 – 1939 Mar 15    Csehszlovákia: mint Europe/Prague (C-Eur szabály; 1919–1939 között nem volt nyári idő).
+#                         bizonytalan: 1919 nyarán Magyarország nyári időt tartott (Rule Hungary), Kárpátalja
+#                         ekkor már cseh–román ellenőrzés alatt állt; itt nyári idő nélkül.
+#                         (Az 1938. novemberi első bécsi döntés utáni déli sáv itt nem különül el: Csehszlovákia és
+#                         Magyarország 1938–1939-ben egyaránt CET-et használt, nyári idő nélkül.)
+#   1939 Mar 15 – 1944 Oct 26   Magyarország: mint Europe/Budapest (1941. ápr. 7. 23:00-tól C-Eur szabály)
+#   1944 Oct 26 – 1945 Jun 29   CET (tzdb 2022a Europe/Uzhgorod)
+#                         bizonytalan: a tzdb 2022a 1944. október 1–26. között nyári időt (CEST) írt; itt a
+#                         magyar szabály szerinti téli idő (a magyar nyári idő 1944. okt. 2-án ért véget).
+#   1945 Jun 29 –         tzdb 2022a Europe/Uzhgorod: moszkvai idő, 1990–1991-ben CET („Transcarpathia used CET
+#                         1990/1991”), 1992-től kijevi idő; 1996. május 13-tól azonos a Europe/Kyiv zónával.
+#
+# Források: tzdb 2022a europe fájl (Europe/Uzhgorod, Europe/Budapest, Europe/Prague szakaszai),
+#           tzdb 2026f europe fájl (Rule Hungary – Nyáry Géza Hungaricana-gyűjtése alapján).
+
+# @utana Regio/Karpatalja Europe/Kyiv 1997
+Zone	Regio/Karpatalja	1:29:12	-	LMT	1890 Oct
+			1:00	C-Eur	CE%sT	1918
+			1:00	Hungary	CE%sT	1919
+			1:00	C-Eur	CE%sT	1939 Mar 15
+			1:00	Hungary	CE%sT	1941 Apr  7 23:00
+			1:00	C-Eur	CE%sT	1944 Oct 26
+			1:00	-	CET	1945 Jun 29
+			3:00	Russia	MSK/MSD	1990
+			3:00	-	MSK	1990 Jul  1  2:00
+			1:00	-	CET	1991 Mar 31  3:00
+			2:00	-	EET	1992 Mar 20
+			2:00	C-Eur	EE%sT	1996 May 13
+			2:00	EU	EE%sT
+
+# ---------------------------------------------------------------------------------------------
+# Még nincs kidolgozva (forrás kell hozzájuk):
+#   Észak-Erdély 1940 Sep – 1944 Oct (magyar idő, a Europe/Bucharest helyett; +1 óra eltérés)
+#   Dél-Szlovákia (Felvidék) 1938 Nov – 1945 (magyar idő, a Europe/Prague = Bratislava helyett;
+#     1940. ápr. 1. – 1941. ápr. 7. között 1 óra eltérés)
+#   Délvidék (Bácska) 1941 Apr – 1944 Oct (Europe/Belgrade; 1941. ápr. 18-tól mindkettő C-Eur, kis eltérés)
+#   Galícia (Lviv, Ivano-Frankivszk; a forrásban szintén Europe/Kyiv) 1919 – 1939: Lengyelország

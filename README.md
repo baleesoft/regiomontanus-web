@@ -32,8 +32,10 @@ public/                ← ez a tartalom kerül fel FTP-vel a tárhelyre
     mappa.js           a Windows-os Regiomontanus mappájának elérése (hors\, képek, csatolmányok; File System Access)
     kereses.js         „Keresés a képletek közt” és „Megnyitás névre kereséssel”
     kartyak.js         Kiegészítések: „Jegyek és játszmák”, „Születési értesítő” kártya
-  js/kozos.js          közös nevek, jelek, formázás, időzóna (böngésző IANA-adatbázisa), naptár (Gergely / Julián, i. e. évek;
-                       az év belül csillagászati: 0 = i. e. 1)
+  js/kozos.js          közös nevek, jelek, formázás, időzóna (1970 előtt a js/idozona-adat.js táblája, utána a böngésző
+                       IANA-adatbázisa), naptár (Gergely / Julián, i. e. évek; az év belül csillagászati: 0 = i. e. 1)
+  js/idozona-adat.js   történeti időzóna-tábla 1800–1970 (generált: tools/idozona/build-idozona.py): tzdb a backzone-nal
+                       + a történeti kivételzónák (Regio/…, pl. Kárpátalja)
   js/keplet.js         képletadat, zóna/LMT, Kos 0°, léptetés, planétaperspektíva, számítás (WASM + api/szamol.php)
   js/szk.js            a Windows-os program .szk képletfájljainak olvasása és írása (UTF-16LE, v3.1; a webes
                        kiegészítések: [Megjegyzes] elemenkénti jegyzetek, [Other] PictureData kicsinyített fénykép)
@@ -78,6 +80,8 @@ tools/
   build-csillagkepek.py  a js/csillagkepek.js előállítása (astropy; IAU-csillagképhatárok, Roman 1987, CDS VI/42;
                        az alakzatok a d3-celestial vonalas ábráiból, a csillagképek csillagai a Swiss Ephemeris sefstars.txt-jéből:
                        `python3 tools/build-csillagkepek.py <d3-celestial/data> <sefstars.txt>`)
+  idozona/             a js/idozona-adat.js előállítása (`python3 tools/idozona/build-idozona.py [--tz 2026f]`),
+                       a kivételzónák (kivetelek.zi) és a teszt (`node tools/idozona/teszt.js [<települési adatmappa>]`)
   i18n/en_szotar.py    az angol felület szótára (pontos szövegek + {0}-s mintázatok); `python3 tools/i18n/build-lang.py`
                        → public/lang/en.js; a szakkifejezések: i18n/FOGALMAK.md
 ```
@@ -108,6 +112,19 @@ feltöltéskor is mind egyszerre: régi és új generációs `sepl*/seas*` fájl
 fokos hibát adhat a Jupiter és a Szaturnusz helyében. Cserénél a `sweph.js` `ADAT_VER` értékét is át kell írni
 (és a `sweph.js?v=` hivatkozást az `app/` és a `proba/` `index.html`-jében), hogy a böngésző ne keverje a régi
 gyorsítótárazott fájlokat az újakkal.
+
+## Történeti időzónák
+
+A böngésző beépített időzóna-adatbázisa (Intl) a tzdb alapváltozata: 1970 előtt egy ország minden települése a
+zónanévadó város történetét kapja, a régebbi, országon belüli eltérések (a tzdb `backzone` fájlja) hiányoznak, és
+böngészőnként más tzdb-változat lehet benne. Ezért 1970 előtt a `js/idozona-adat.js` táblája számol: a tzdb a
+`backzone`-nal (`PACKRATDATA=backzone PACKRATLIST=zone.tab`), kiegészítve a `tools/idozona/kivetelek.zi` történeti
+kivételzónáival (`Regio/…`; ezek nem IANA-nevek, a `# @utana` sor adja meg, melyik IANA-zóna veszi át őket és mikortól).
+1970 után marad az Intl (a tzdb szerint a backzone onnan már nem tér el). A települések zónáját a szerveroldali
+települési adatbázis adja (koordinátából, a kivételzónákkal együtt).
+
+Frissítés új tzdb-kiadáskor: `python3 tools/idozona/build-idozona.py --tz <címke>` (git, make, C-fordító kell hozzá;
+a szkript a tábla minden zónáját összeveti a lefordított zónafájlokkal), utána `node tools/idozona/teszt.js`.
 
 ## Licenc
 

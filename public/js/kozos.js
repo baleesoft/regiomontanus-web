@@ -114,39 +114,74 @@
   /** A hét napja (0 = vasárnap) */
   R.hetNapja = function (ev, ho, nap, julian) { return ((Math.floor(R.jdNap(ev, ho, nap, julian) + 1.5) % 7) + 7) % 7; };
 
-  /* ---------- időzóna (IANA a böngésző adatbázisából) ---------- */
-  function zonaEltolas(utcMs, tz) {
-    var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+  /* ---------- időzóna ----------
+   * 1970 előtt (a Regio/… kivételzónáknál a megadott évig) a js/idozona-adat.js táblája számol: tzdb a backzone-nal
+   * + tools/idozona/kivetelek.zi (a böngésző Intl-adatából a backzone hiányzik, és böngészőnként más tzdb-változat lehet).
+   * Utána a böngésző Intl-adata (a tzdb szerint a backzone 1970 után már nem tér el). Tábla nélkül minden az Intl-ből. */
+  var tzCache = {};
+  function tzTabla(tz) {
+    var D = R.IDOZONA;
+    if (!D || !tz || !Object.prototype.hasOwnProperty.call(D.z, tz)) return null;
+    if (tzCache[tz]) return tzCache[tz];
+    var e = D.e.map(function (x) { var p = x.split(' '); return { perc: +p[0] / 60, kod: p[1], nyari: p[2] === '1' }; });
+    var reszek = D.s[D.z[tz]].split(','), t = [], o = [e[parseInt(reszek[0], 36)]], ido = 0;
+    for (var i = 1; i < reszek.length; i++) {
+      var q = reszek[i].split(':');
+      ido += parseInt(q[0], 36);   // az első delta abszolút (1970-től)
+      t.push(ido * 1000); o.push(e[parseInt(q[1], 36)]);
+    }
+    var vegEv = (D.zonaVeg && D.zonaVeg[tz]) || D.veg;
+    return (tzCache[tz] = { t: t, o: o, veg: Date.UTC(vegEv, 0, 1) });
+  }
+  /** A táblából: { perc, kod, nyari } a megadott UTC pillanatban, vagy null, ha ott már az Intl számol */
+  function tzTablabol(utcMs, tz) {
+    var d = tzTabla(tz);
+    if (!d || utcMs >= d.veg) return null;
+    var a = 0, b = d.t.length;                       // az utolsó átmenet, amely ≤ utcMs
+    while (a < b) { var m = (a + b) >> 1; if (d.t[m] <= utcMs) a = m + 1; else b = m; }
+    return d.o[a];
+  }
+  /** Az Intl-nek átadható név (a Regio/… kivételzónákat 1970 / a megadott év után az átvevő IANA-zóna viszi) */
+  function intlNev(tz) { var u = R.IDOZONA && R.IDOZONA.utana; return (u && u[tz]) || tz; }
+  function intlEltolas(utcMs, tz) {
+    var f = new Intl.DateTimeFormat('en-US', { timeZone: intlNev(tz), hourCycle: 'h23', year: 'numeric', month: 'numeric',
       day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
     var p = {}; f.formatToParts(new Date(utcMs)).forEach(function (x) { p[x.type] = x.value; });
     var d = new Date(0);
     d.setUTCFullYear(+p.year, +p.month - 1, +p.day); d.setUTCHours(+p.hour, +p.minute, +p.second, 0);
     return (d.getTime() - Math.floor(utcMs / 1000) * 1000) / 60000;
   }
+  function zonaEltolas(utcMs, tz) { var x = tzTablabol(utcMs, tz); return x ? x.perc : intlEltolas(utcMs, tz); }
   /** Egy UTC pillanatban érvényes zónaeltolás percben */
   R.zonaEltolasUtc = function (utcMs, tz) { return zonaEltolas(utcMs, tz); };
-  /** Helyi időből a zóna eltolása (perc) és a nyári időszámítás jelzése. */
+  /** Helyi időből a zóna eltolása (perc) és a nyári időszámítás jelzése.
+   *  lmt: a tábla szerint még helyi középidő volt (a zónanévadó város hosszúságával) */
   R.helyiZona = function (y, mo, d, h, mi, s, tz) {
     var dt = new Date(0); dt.setUTCFullYear(y, mo - 1, d); dt.setUTCHours(h, mi, s || 0, 0);
     var local = dt.getTime(), off1 = zonaEltolas(local, tz), t = local - off1 * 60000, off2 = zonaEltolas(t, tz);
+    var utcMs = local - off2 * 60000, x = tzTablabol(utcMs, tz);
+    if (x) return { percek: off2, nyari: x.nyari, utcMs: utcMs, lmt: x.kod === 'LMT' };
     var jan = zonaEltolas(Date.UTC(y, 0, 15), tz), jul = zonaEltolas(Date.UTC(y, 6, 15), tz);
-    return { percek: off2, nyari: off2 > Math.min(jan, jul), utcMs: local - off2 * 60000 };
+    return { percek: off2, nyari: off2 > Math.min(jan, jul), utcMs: utcMs, lmt: false };
   };
   /** Rövid zónakód a .szk fájlba (pl. CET, CEST, EDT); ha nincs, UTC+hh:mm */
   R.zonaKod = function (utcMs, tz, orak) {
+    var x = tzTablabol(utcMs, tz);
+    if (x && /^[A-Za-z]+$/.test(x.kod)) return x.kod;
     function nev(loc) {
       try {
-        var p = new Intl.DateTimeFormat(loc, { timeZone: tz, timeZoneName: 'short' }).formatToParts(new Date(utcMs));
+        var p = new Intl.DateTimeFormat(loc, { timeZone: intlNev(tz), timeZoneName: 'short' }).formatToParts(new Date(utcMs));
         for (var i = 0; i < p.length; i++) if (p[i].type === 'timeZoneName') return p[i].value;
       } catch (e) { /* ismeretlen zóna */ }
       return '';
     }
-    var k = nev('en-US');
-    if (!k || /^(GMT|UTC)/.test(k)) k = nev('en-GB');
+    var k = x ? '' : nev('en-US');
+    if (!x && (!k || /^(GMT|UTC)/.test(k))) k = nev('en-GB');
     if (!k || /^(GMT|UTC)[+-]/.test(k)) k = R.oraStr(orak).replace('−', '-');
     return k;
   };
   R.zonaErvenyes = function (tz) {
+    if (tzTabla(tz)) return true;
     try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
