@@ -107,7 +107,7 @@
     var a = kiolvas(false), n = Date.now(), r;
     if (a.zonaMod === 'iana' && R.zonaErvenyes(a.tz)) {
       var p = {};
-      new Intl.DateTimeFormat('en-US', { timeZone: a.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+      new Intl.DateTimeFormat('en-US', { timeZone: R.intlZonaNev(a.tz), hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
         hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(n)).forEach(function (x) { p[x.type] = +x.value; });
       r = [p.year, p.month, p.day, p.hour, p.minute, p.second];
     } else {

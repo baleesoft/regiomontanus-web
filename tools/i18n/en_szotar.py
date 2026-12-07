@@ -451,6 +451,14 @@ SZAVAK.update({
 
 SZAVAK.update({'Ez nem Regiomontanus beállításfájl.': 'This is not a Regiomontanus settings file.'})
 
+SZAVAK.update({   # helyi valódi napidő (LAT), 2026-12-07
+    'Helyi valódi napidő (LAT)': 'Local apparent time (LAT)',
+    'Napóra szerinti idő: helyi középidő + időegyenlet': 'Sundial time: local mean time + equation of time',
+    'helyi valódi napidő (LAT) – a program az időegyenlettel számol': 'local apparent time (LAT) – calculated with the equation of time',
+    'helyi látszólagos idő nyári órával – az időegyenlettel átszámítva (±1 perc), ellenőrizd':
+        'local apparent time with daylight saving – converted with the equation of time (±1 min), check it',
+})
+
 MINTAK = [
     # sorrend számít: a pontosabbak előbb
     ('Nincs ilyen nap: {0} (Julián-naptár).', 'No such day: {0} (Julian calendar).'), ('i. e. {0}', 'BC {0}'),
@@ -477,7 +485,12 @@ MINTAK = [
     ('A radixban: {0} – {1} fokán ({2})', 'In the radix: {0} – {1} ({2})'), ('A radixban: {0} – {1} fokán', 'In the radix: {0} – {1}'),
     ('Az időpont zónája: {0}', 'Time zone: {0}'), ('{0} – kód: {1}', '{0} – code: {1}'),
     ('{0} · ismeretlen időpont: helyi délre számol, Kos 0° házakkal', '{0} · unknown time: calculated for local noon, with Aries 0° houses'),
-    ('LMT (helyi középidő) → {0}', 'LMT (local mean time) → {0}'), ('Kézi – {0}', 'Manual – {0}'),
+    ('LMT (helyi középidő) → {0}', 'LMT (local mean time) → {0}'),
+    ('LMT (helyi középidő a hely hosszúsága szerint) → {0}', 'LMT (local mean time from the longitude) → {0}'),
+    ('LMT (helyi középidő a hely hosszúsága szerint; {0}: ekkor még nem volt zónaidő) → {1}',
+     'LMT (local mean time from the longitude; {0}: no standard time yet) → {1}'),
+    ('LAT (helyi valódi napidő): LMT {0}, időegyenlet {1} → {2}', 'LAT (local apparent time): LMT {0}, equation of time {1} → {2}'),
+    ('+{0} p {1} mp', '+{0} min {1} s'), ('−{0} p {1} mp', '−{0} min {1} s'), ('Kézi – {0}', 'Manual – {0}'),
     ('Ismeretlen időzóna: „{0}”. Példa: Europe/Budapest.', 'Unknown time zone: “{0}”. Example: Europe/Budapest.'),
     ('{0}: {1} és {2} közötti egész szám kell.', '{0}: an integer between {1} and {2} is required.'),
     ('irány: {0} (É = 0°, K = 90°), magasság {1}', 'azimuth: {0} (N = 0°, E = 90°), altitude {1}'),

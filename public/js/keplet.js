@@ -6,7 +6,7 @@
  * Képletadat (a .szk [BirthInfo] megfelelője):
  *   { nev, ev, ho, nap, ora, perc, mp, ismeretlen, telepules (adatbázis-név → .szk LocCity),
  *     telepulesKijelzes (pl. „Bécs (Wien)”), orszag, orszagKod, lat, lon,
- *     zonaMod: 'iana' | 'lmt' | 'kezi', tz, eltolas, tzKod, nyari, jegyzet, cimkek: [], tipus: 'radix' | 'kos0' | 'aktualis',
+ *     zonaMod: 'iana' | 'lmt' | 'lat' | 'kezi', tz, eltolas, tzKod, nyari, jegyzet, cimkek: [], tipus: 'radix' | 'kos0' | 'aktualis',
  *     naptar: 'G' | 'J' (Gergely / Julián; hiányzó = Gergely) }
  * Az év csillagászati: 0 = i. e. 1, −62 = i. e. 63 (R.evStr).
  */
@@ -46,21 +46,42 @@
     return u;
   };
 
-  /** Zónaeltolás órában + leírás. LMT: a Windows-os program szerint egész percre kerekítve. */
+  /** Az időegyenlethez a Swiss Ephemeris (swe_time_equ) – ha a motor már betöltődött */
+  K.seKapcsol = function (se) {
+    if (se && se.timeEqu && !R.idoegyenletFv) {
+      R.idoegyenletFv = function (jd) { var e = se.timeEqu(jd); return e === null ? null : e * 1440; };
+    }
+  };
+
+  /**
+   * Zónaeltolás órában + leírás.
+   * LMT (helyi középidő): a hely saját hosszúságából, kerekítés nélkül (4 perc / fok) – a kézi LMT-nél, i. e. és
+   * Julián-naptári dátumnál, és a zónás módban is, ha a zóna története szerint akkor még helyi középidő volt.
+   * (A Windows-os program egész percre kerekít; az eltérés legfeljebb 30 mp.)
+   * LAT (helyi valódi napidő, napóra szerinti idő): LMT + időegyenlet (R.idoegyenlet), az UT-re iterálva.
+   */
   K.zona = function (a) {
     var h = a.ismeretlen ? 12 : a.ora, mi = a.ismeretlen ? 0 : a.perc, s = a.ismeretlen ? 0 : (a.mp || 0);
-    // IANA-zóna i. e. dátumnál és Julián-naptárnál nincs (a böngésző adatbázisa ott úgyis a helyi középidőt adná): LMT
-    if (a.zonaMod === 'lmt' || (a.zonaMod === 'iana' && (a.ev < 1 || K.julian(a)))) {
-      var fok = Math.trunc(Math.abs(a.lon)), perc = Math.round((Math.abs(a.lon) - fok) * 60);
-      var pp = Math.round(4 * fok + (4 / 60) * perc), o = (a.lon < 0 ? -pp : pp) / 60;
-      return { orak: o, kod: 'LMT', nyari: false, info: 'LMT (helyi középidő) → ' + R.oraStr(o) };
+    function lmt(megj) {
+      var o = R.lmtPerc(a.lon) / 60;
+      return { orak: o, kod: 'LMT', nyari: false, info: 'LMT (helyi középidő a hely hosszúsága szerint' + (megj || '') + ') → ' + R.oraStr(o) };
     }
+    if (a.zonaMod === 'lat') {
+      var lmtP = R.lmtPerc(a.lon), e = 0, jd = R.jdNap(a.ev, a.ho, a.nap, K.julian(a)) + (h + mi / 60 + s / 3600) / 24;
+      for (var i = 0; i < 3; i++) e = R.idoegyenlet(jd - (lmtP + e) / 1440);
+      var ol = (lmtP + e) / 60;
+      return { orak: ol, kod: 'LAT', nyari: false, idoegyenlet: e,
+        info: 'LAT (helyi valódi napidő): LMT ' + R.oraStr(lmtP / 60) + ', időegyenlet ' + R.percMpStr(e) + ' → ' + R.oraStr(ol) };
+    }
+    // IANA-zóna i. e. dátumnál és Julián-naptárnál nincs (a böngésző adatbázisa ott úgyis a helyi középidőt adná): LMT
+    if (a.zonaMod === 'lmt' || (a.zonaMod === 'iana' && (a.ev < 1 || K.julian(a)))) return lmt();
     if (a.zonaMod === 'kezi' || !a.tz || !R.zonaErvenyes(a.tz)) {
       var e = +a.eltolas || 0;
       return { orak: e, kod: a.tzKod || R.oraStr(e).replace('−', '-'), nyari: !!a.nyari,
         info: (a.tzKod ? a.tzKod + ' – ' : 'Kézi – ') + R.oraStr(e) + (a.nyari ? ' (nyári időszámítás)' : '') };
     }
     var z = R.helyiZona(a.ev, a.ho, a.nap, h, mi, s, a.tz), orak = z.percek / 60;
+    if (z.lmt && isFinite(a.lon)) return lmt('; ' + a.tz + ': ekkor még nem volt zónaidő');
     return { orak: orak, kod: R.zonaKod(z.utcMs, a.tz, orak), nyari: z.nyari,
       info: a.tz + ' → ' + R.oraStr(orak) + (z.nyari ? ' (nyári időszámítás)' : '') };
   };
@@ -106,6 +127,7 @@
     opt = opt || {};
     var SE = SwissEph.SE, hsys = opt.hsys || 'P', sid = !!opt.sid;
     if (!R.evJo(a.ev)) return Promise.reject(new Error(R.EV_HIBA));
+    K.seKapcsol(se);
     var z = K.zona(a);
     var h = a.ismeretlen ? 12 : a.ora, mi = a.ismeretlen ? 0 : a.perc, s = a.ismeretlen ? 0 : (a.mp || 0);
     var jd = se.julday(a.ev, a.ho, a.nap, h + mi / 60 + s / 3600 - z.orak, K.gflag(a));

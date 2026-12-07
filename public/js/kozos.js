@@ -143,6 +143,8 @@
   }
   /** Az Intl-nek átadható név (a Regio/… kivételzónákat 1970 / a megadott év után az átvevő IANA-zóna viszi) */
   function intlNev(tz) { var u = R.IDOZONA && R.IDOZONA.utana; return (u && u[tz]) || tz; }
+  /** A mai időponthoz (pl. „Most” gomb) az Intl.DateTimeFormat timeZone értéke */
+  R.intlZonaNev = intlNev;
   function intlEltolas(utcMs, tz) {
     var f = new Intl.DateTimeFormat('en-US', { timeZone: intlNev(tz), hourCycle: 'h23', year: 'numeric', month: 'numeric',
       day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
@@ -180,6 +182,53 @@
     if (!k || /^(GMT|UTC)[+-]/.test(k)) k = R.oraStr(orak).replace('−', '-');
     return k;
   };
+  /** Zónaeltolás (perc) egy UT pillanatban egy adott helyen: ha a zóna története szerint akkor még helyi középidő (LMT)
+   *  volt, a hely saját hosszúságával számol (a tzdb LMT-je a zónanévadó városé – a Windows-os program is a település
+   *  hosszúságát veszi ilyenkor). */
+  R.zonaEltolasHely = function (utcMs, tz, lon) {
+    var x = tzTablabol(utcMs, tz);
+    if (x && x.kod === 'LMT' && isFinite(lon)) return R.lmtPerc(lon);
+    return zonaEltolas(utcMs, tz);
+  };
+
+  /* ---------- helyi közép- és valódi napidő ---------- */
+  /** Helyi középidő (LMT) eltolása percben: 4 perc / hosszúsági fok, kerekítés nélkül */
+  R.lmtPerc = function (lon) { return 4 * lon; };
+  /**
+   * Időegyenlet percben: E = helyi valódi (napóra szerinti, LAT) − helyi középidő (LMT), egy UT Julián-dátumra.
+   * Ha a Swiss Ephemeris betöltődött (R.idoegyenletFv = swe_time_equ: a valódi csillagidő és a Nap látszólagos
+   * rektaszcenziója – benne a földpálya excentricitása, a tengelyferdeség, a nutáció és az aberráció), azzal számol;
+   * addig Meeus (Astronomical Algorithms, 28. fejezet, a 25. fejezet napképletével; ±3 mp).
+   */
+  R.idoegyenlet = function (jdUt) {
+    if (R.idoegyenletFv) {
+      var e = R.idoegyenletFv(jdUt);
+      if (e !== null && isFinite(e)) return e;
+    }
+    return idoegyenletMeeus(jdUt);
+  };
+  function idoegyenletMeeus(jd) {
+    var T = (jd - 2451545) / 36525, rad = Math.PI / 180;
+    var L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+    var M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * rad;
+    var C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
+      0.000289 * Math.sin(3 * M);
+    var Om = (125.04452 - 1934.136261 * T) * rad, Lh = (218.3165 + 481267.8813 * T) * rad;
+    var lam = (L0 + C - 0.00569 - 0.00478 * Math.sin(Om)) * rad;                       // látszólagos hossz
+    var dPsi = (-17.20 * Math.sin(Om) - 1.32 * Math.sin(2 * L0 * rad) - 0.23 * Math.sin(2 * Lh) + 0.21 * Math.sin(2 * Om)) / 3600;
+    var eps0 = 23 + (26 + (21.448 - 46.815 * T - 0.00059 * T * T + 0.001813 * T * T * T) / 60) / 60;
+    var eps = (eps0 + (9.20 * Math.cos(Om) + 0.57 * Math.cos(2 * L0 * rad) + 0.10 * Math.cos(2 * Lh) - 0.09 * Math.cos(2 * Om)) / 3600) * rad;
+    var alfa = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / rad;
+    var E = L0 - 0.0057183 - alfa + dPsi * Math.cos(eps);
+    E = ((E % 360) + 540) % 360 - 180;
+    return 4 * E;
+  }
+  /** Előjeles „+12 p 34 mp” alak (percből) */
+  R.percMpStr = function (p) {
+    var t = Math.round(Math.abs(p) * 60);
+    return (p < 0 ? '−' : '+') + Math.floor(t / 60) + ' p ' + R.pad(t % 60) + ' mp';
+  };
+
   R.zonaErvenyes = function (tz) {
     if (tzTabla(tz)) return true;
     try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; }

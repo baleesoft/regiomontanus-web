@@ -1339,7 +1339,7 @@
     var a = alapAdat(); a.nev = 'Aktuális égi állás'; a.tipus = 'aktualis';
     if (a.zonaMod === 'iana') {
       var p = {};
-      new Intl.DateTimeFormat('en-US', { timeZone: a.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+      new Intl.DateTimeFormat('en-US', { timeZone: R.intlZonaNev(a.tz), hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
         hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
       a.ev = p.year; a.ho = p.month; a.nap = p.day; a.ora = p.hour; a.perc = p.minute; a.mp = p.second;
     }
@@ -1379,7 +1379,7 @@
       if (hely.tz) {
         a.zonaMod = 'iana';
         var p = {};
-        new Intl.DateTimeFormat('en-US', { timeZone: hely.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+        new Intl.DateTimeFormat('en-US', { timeZone: R.intlZonaNev(hely.tz), hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
           hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(n).forEach(function (x) { p[x.type] = +x.value; });
         a.ev = p.year; a.ho = p.month; a.nap = p.day; a.ora = p.hour; a.perc = p.minute; a.mp = 0;
       } else {
@@ -2611,7 +2611,7 @@
     .then(function (l) { tesztek = Array.isArray(l) ? l.filter(function (t) { return t && t.cim && t.fajl; }) : []; })
     .catch(function () { tesztek = []; });
   SwissEph.load({ base: '../swe' }).then(function (s) {
-    se = s; betoltve = true;
+    se = s; betoltve = true; K.seKapcsol(se);
     $('ver').textContent = 'Swiss Ephemeris ' + se.version();
     mindSzamol();
     render();

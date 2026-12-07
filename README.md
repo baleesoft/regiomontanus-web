@@ -120,7 +120,10 @@ zónanévadó város történetét kapja, a régebbi, országon belüli eltéré
 böngészőnként más tzdb-változat lehet benne. Ezért 1970 előtt a `js/idozona-adat.js` táblája számol: a tzdb a
 `backzone`-nal (`PACKRATDATA=backzone PACKRATLIST=zone.tab`), kiegészítve a `tools/idozona/kivetelek.zi` történeti
 kivételzónáival (`Regio/…`; ezek nem IANA-nevek, a `# @utana` sor adja meg, melyik IANA-zóna veszi át őket és mikortól).
-1970 után marad az Intl (a tzdb szerint a backzone onnan már nem tér el). A települések zónáját a szerveroldali
+1970 után marad az Intl (a tzdb szerint a backzone onnan már nem tér el).
+A zónaidő bevezetése előtti időszakra (a tzdb „LMT”) a program a hely saját hosszúságából számolja a helyi középidőt
+(nem a zónanévadó városéból). Választható a helyi valódi napidő (LAT, napóra szerinti idő) is: ekkor az időegyenletet a
+Swiss Ephemeris `swe_time_equ` függvénye adja (a motor betöltése előtt egy Meeus-féle közelítés, ±3 mp). A települések zónáját a szerveroldali
 települési adatbázis adja (koordinátából, a kivételzónákkal együtt).
 
 Frissítés új tzdb-kiadáskor: `python3 tools/idozona/build-idozona.py --tz <címke>` (git, make, C-fordító kell hozzá;

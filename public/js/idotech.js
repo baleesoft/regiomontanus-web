@@ -28,6 +28,7 @@
 
   /** A képlet UT Julián-dátuma */
   I.jd = function (se, a) {
+    K.seKapcsol(se);
     var z = K.zona(a), h = a.ismeretlen ? 12 : a.ora, mi = a.ismeretlen ? 0 : a.perc, s = a.ismeretlen ? 0 : (a.mp || 0);
     return se.julday(a.ev, a.ho, a.nap, h + mi / 60 + s / 3600 - z.orak, K.gflag(a));
   };
@@ -46,7 +47,7 @@
     var orak;
     if (a.tz && R.zonaErvenyes(a.tz)) {
       // a zóna eltolása pontosan ebben a pillanatban (nyári időszámítás váltásánál is jó)
-      orak = R.zonaEltolasUtc((jd - 2440587.5) * 86400000, a.tz) / 60;
+      orak = R.zonaEltolasHely((jd - 2440587.5) * 86400000, a.tz, a.lon) / 60;
       a.zonaMod = 'iana';
     } else {
       orak = hely && hely.eltolas !== undefined ? +hely.eltolas : K.zona(a).orak;
@@ -84,7 +85,7 @@
     u.naptar = naptarJd(a, jd);
     var l = jdBol(se, jd, z.orak, u.naptar === 'J');
     u.ev = l.ev; u.ho = l.ho; u.nap = l.nap; u.ora = l.ora; u.perc = l.perc; u.mp = l.mp;
-    if (u.zonaMod !== 'lmt') { u.zonaMod = 'kezi'; u.eltolas = z.orak; u.tzKod = z.kod; u.nyari = z.nyari; }
+    if (u.zonaMod !== 'lmt' && u.zonaMod !== 'lat') { u.zonaMod = 'kezi'; u.eltolas = z.orak; u.tzKod = z.kod; u.nyari = z.nyari; }
     u.ismeretlen = false; u.jegyzet = ''; u.cimkek = [];
     return u;
   };

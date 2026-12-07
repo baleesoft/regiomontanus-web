@@ -8,6 +8,7 @@ const pub = path.resolve(__dirname, '..', '..', 'public');
 globalThis.window = globalThis;
 require(path.join(pub, 'js/idozona-adat.js'));
 require(path.join(pub, 'js/kozos.js'));
+require(path.join(pub, 'js/keplet.js'));
 const R = Regio;
 
 let hiba = 0;
@@ -48,6 +49,26 @@ eq('Amszterdam 1935.12.01 AMT +0:19:32', helyi(1935, 12, 1, 12, 0, 'Europe/Amste
 const t1970 = Date.UTC(1975, 5, 1);
 eq('1975: tábla nem, Intl igen', R.zonaEltolasUtc(t1970, 'Europe/Budapest'), 60);
 
+// Helyi középidő a település hosszúságával, helyi valódi napidő (LAT) az időegyenlettel
+const K = R.Keplet;
+const deb = { ev: 1880, ho: 6, nap: 1, ora: 12, perc: 0, mp: 0, naptar: 'G', zonaMod: 'iana', tz: 'Europe/Budapest',
+  lat: 47.5333, lon: 21.6333, ismeretlen: false };
+eq('Debrecen 1880 zónás módban: LMT a település hosszúságával', K.zona(deb).orak, 4 * 21.6333 / 60);
+eq('Debrecen 1880: kód LMT', K.zona(deb).kod, 'LMT');
+eq('Debrecen 1900: CET', K.zona(Object.assign({}, deb, { ev: 1900 })).orak, 1);
+eq('Kézi LMT: kerekítés nélkül', K.zona(Object.assign({}, deb, { zonaMod: 'lmt', lon: 19 + 4 / 60 })).orak, 4 * (19 + 4 / 60) / 60);
+eq('Regio/Karpatalja → Intl: Europe/Kyiv', R.intlZonaNev('Regio/Karpatalja'), 'Europe/Kyiv');
+eq('zonaEltolasHely: 1880, LMT a hely szerint', R.zonaEltolasHely(Date.UTC(1880, 5, 1), 'Europe/Budapest', 21.6333), 4 * 21.6333);
+eq('zonaEltolasHely: 1950, zónaidő', R.zonaEltolasHely(Date.UTC(1950, 0, 1), 'Europe/Budapest', 21.6333), 60);
+// Meeus 28.b példa: 1992.10.13. 0h TD → E = +13 p 42,6 mp (a Meeus-képlet ±3 mp)
+const e1992 = R.idoegyenlet(2448908.5);
+eq('Időegyenlet (Meeus) 1992.10.13: +13 p 42,6 mp ±3 mp', Math.abs(e1992 - (13 + 42.6 / 60)) < 3 / 60, true);
+const lat = Object.assign({}, deb, { ev: 1850, ho: 11, nap: 3, zonaMod: 'lat', lon: 19 + 4 / 60 });
+const zl = K.zona(lat);
+eq('LAT 1850.11.03: eltolás = LMT + időegyenlet', Math.abs(zl.orak - (4 * (19 + 4 / 60) + zl.idoegyenlet) / 60) < 1e-9, true);
+eq('LAT 1850.11.03: időegyenlet +16 p 17 mp körül', Math.abs(zl.idoegyenlet - 16.29) < 0.1, true);
+eq('LAT kód', zl.kod, 'LAT');
+
 console.log(hiba ? '\n' + hiba + ' HIBA' : '\nMinden rendben.');
 
 // Eltérés-jelentés: a települések zónái, tábla kontra Intl, 1900–1969 minden hónap 1-jén és 15-én 12:00 UT
@@ -85,4 +106,24 @@ if (mappa) {
   for (const s of sorok) console.log(s.join('\t'));
   console.log('\n' + sorok.length + ' zóna a ' + zonak.size + '-ből.');
 }
-process.exitCode = hiba ? 1 : 0;
+// Az időegyenlet a Swiss Ephemerisszel (swe_time_equ) és a tartalék Meeus-képlettel: legfeljebb 5 mp eltérés
+async function swissTeszt() {
+  globalThis.fetch = async u => { const p = path.join(pub, u.split('?')[0]); return { ok: fs.existsSync(p), status: 404,
+    arrayBuffer: async () => { const b = fs.readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }; };
+  require(path.join(pub, 'swe/sweph.js'));
+  const se = await SwissEph.load({ base: 'swe' });
+  await se.ensureEphe([1600, 1800, 2000, 2050]);
+  const meeus = R.idoegyenlet(2448908.5);
+  K.seKapcsol(se);
+  let max = 0;
+  for (let i = 0; i < 400; i++) {
+    const jd = R.jdNap(1600 + i, 1 + (i * 7) % 12, 1 + (i * 13) % 28, false) + 0.5;
+    const sw = R.idoegyenlet(jd); delete R.idoegyenletFv; const mz = R.idoegyenlet(jd); K.seKapcsol(se);
+    max = Math.max(max, Math.abs(sw - mz) * 60);
+  }
+  eq('Időegyenlet: Swiss Ephemeris és Meeus eltérése 1600–2000 között < 5 mp (max ' + max.toFixed(1) + ' mp)', max < 5, true);
+  eq('Időegyenlet (Swiss) 1992.10.13: +13 p 42,6 mp ±1 mp', Math.abs(R.idoegyenlet(2448908.5) - (13 + 42.6 / 60)) < 1 / 60, true);
+  eq('Meeus 1992.10.13 (ugyanott)', Math.abs(meeus - (13 + 42.6 / 60)) < 3 / 60, true);
+}
+swissTeszt().then(() => { console.log(hiba ? '\n' + hiba + ' HIBA' : '\nMinden rendben (Swiss Ephemeris is).'); process.exitCode = hiba ? 1 : 0; },
+  e => { console.log('HIBA  Swiss Ephemeris: ' + e.message); process.exitCode = 1; });

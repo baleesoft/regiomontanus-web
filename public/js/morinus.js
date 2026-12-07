@@ -99,16 +99,19 @@
       var lmt = (p.deglon + p.minlon / 60) * 4 / 60 * (p.east ? 1 : -1);
       if (zt === 2 && !d) zonaMod = 'lmt';
       elt = lmt + d;
-      if (zt === 3) {
-        elt += idoegyenlet(ev, p.month, p.day) / 60;   // LMT = LAT − időegyenlet
-        fig.push('helyi látszólagos idő – az időegyenlettel átszámítva (±1 perc), ellenőrizd');
+      if (zt === 3 && !d) {
+        zonaMod = 'lat';                                // helyi valódi napidő: a Keplet.zona számol (Swiss Ephemeris időegyenlet)
+        fig.push('helyi valódi napidő (LAT) – a program az időegyenlettel számol');
+      } else if (zt === 3) {
+        elt += idoegyenlet(ev, p.month, p.day) / 60;   // LMT = LAT − időegyenlet (nyári órával: kézi eltolásként)
+        fig.push('helyi látszólagos idő nyári órával – az időegyenlettel átszámítva (±1 perc), ellenőrizd');
       }
     }
     var a = {
       nev: String(p.name || '').trim(), ev: ev, ho: p.month, nap: p.day, naptar: p.cal === 1 ? 'J' : 'G',
       ora: p.hour, perc: p.minute, mp: p.second || 0, ismeretlen: false,
       telepules: v > 0 ? hely.slice(0, v).trim() : hely.trim(), orszag: v > 0 ? hely.slice(v + 1).trim() : '', orszagKod: '',
-      lat: lat, lon: lon, zonaMod: zonaMod, tz: '', eltolas: zonaMod === 'lmt' ? 0 : elt, tzKod: kod, nyari: nyari,
+      lat: lat, lon: lon, zonaMod: zonaMod, tz: '', eltolas: zonaMod === 'kezi' ? elt : 0, tzKod: kod, nyari: nyari,
       jegyzet: '', cimkek: [], megjegyzesek: {}, csatolmanyok: [], tipus: 'radix',
       // a .szk mentéshez: Gender (0 = férfi, 1 = nő), tengerszint feletti magasság
       eredeti: { BirthInfo: { Gender: p.male ? '0' : '1', LocAltitude: String(p.altitude || 0) } }

@@ -311,6 +311,7 @@ Regio.Nyelv.szotar("en",
 "Helyi középidő": "Local mean time",
 "Helyi középidő (LMT)": "Local mean time (LMT)",
 "Helyi látszólagos idő": "Local apparent time",
+"Helyi valódi napidő (LAT)": "Local apparent time (LAT)",
 "Hetedik": "Seventh",
 "Hetedik Ház": "Seventh House",
 "Hetedik ház": "Seventh house",
@@ -578,6 +579,7 @@ Regio.Nyelv.szotar("en",
 "Naprendszer (kívülről)": "Solar system (from outside)",
 "Naprendszer · távolság tömörítve (√) · a Hold nagyítva · a vonalak: a Földről látott irány": "Solar system · distance compressed (√) · Moon enlarged · lines: direction seen from Earth",
 "Naptár": "Calendar",
+"Napóra szerinti idő: helyi középidő + időegyenlet": "Sundial time: local mean time + equation of time",
 "Nap–Hold hosszkülönbség": "Sun–Moon elongation",
 "Negyedfény": "Square",
 "Negyedik": "Fourth",
@@ -868,7 +870,9 @@ Regio.Nyelv.szotar("en",
 "fokos sávját": "° band",
 "frissítés kikapcsolva": "updating off",
 "függőlegesen eltolva": "offset vertically",
+"helyi látszólagos idő nyári órával – az időegyenlettel átszámítva (±1 perc), ellenőrizd": "local apparent time with daylight saving – converted with the equation of time (±1 min), check it",
 "helyi látszólagos idő – az időegyenlettel átszámítva (±1 perc), ellenőrizd": "local apparent time – converted with the equation of time (±1 min), check it",
+"helyi valódi napidő (LAT) – a program az időegyenlettel számol": "local apparent time (LAT) – calculated with the equation of time",
 "hétfő": "Monday",
 "i. e.": "BC",
 "i. sz.": "AD",
@@ -1170,6 +1174,26 @@ Regio.Nyelv.szotar("en",
 [
 "LMT (helyi középidő) → {0}",
 "LMT (local mean time) → {0}"
+],
+[
+"LMT (helyi középidő a hely hosszúsága szerint) → {0}",
+"LMT (local mean time from the longitude) → {0}"
+],
+[
+"LMT (helyi középidő a hely hosszúsága szerint; {0}: ekkor még nem volt zónaidő) → {1}",
+"LMT (local mean time from the longitude; {0}: no standard time yet) → {1}"
+],
+[
+"LAT (helyi valódi napidő): LMT {0}, időegyenlet {1} → {2}",
+"LAT (local apparent time): LMT {0}, equation of time {1} → {2}"
+],
+[
+"+{0} p {1} mp",
+"+{0} min {1} s"
+],
+[
+"−{0} p {1} mp",
+"−{0} min {1} s"
 ],
 [
 "Kézi – {0}",

@@ -168,7 +168,7 @@
     return {
       nev: p.name, ev: ev, ho: ho, nap: nap, naptar: naptar, ora: p.hour, perc: p.minute, mp: p.second,
       ismeretlen: p.timeUnknown, telepules: p.city, orszag: p.country, orszagKod: p.countryId, lat: p.lat, lon: p.lon,
-      zonaMod: p.tzCode === 'LMT' ? 'lmt' : 'kezi', tz: '', eltolas: p.offsetHours, tzKod: p.tzCode, nyari: p.dst,
+      zonaMod: p.tzCode === 'LMT' ? 'lmt' : p.tzCode === 'LAT' ? 'lat' : 'kezi', tz: '', eltolas: p.offsetHours, tzKod: p.tzCode, nyari: p.dst,
       jegyzet: p.notes, cimkek: p.tags, megjegyzesek: p.megjegyzesek || {}, kepFajl: p.picture || '', kepAdat: p.pictureData || '',
       csatolmanyok: (p.attachments || []).slice(), tipus: 'radix', eredeti: p.raw
     };
